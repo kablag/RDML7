@@ -63,6 +63,20 @@ listRDMLFormats()
 Additional readers/writers can be registered with `registerRDMLFormat()` or
 loaded from module files with `loadRDMLModule()`.
 
+QuantGene 9600 native `.fqd` files are detected automatically:
+
+```r
+x <- readRDML("experiment.fqd")
+```
+
+The `quantgene-9600` reader imports assigned wells, sample and target names,
+dyes, Cq values, raw and calibrated fluorescence, and saved processed curves
+as separate runs. Support covers the single-stage amplification format in
+the supplied files (schemas 4 and 5). Multiple acquisition stages and melting
+data are rejected explicitly. Vendor task codes are retained in the parser
+description; sample types default to unknown. Analysis settings, thermal
+protocols, reports and vendor-specific results are not converted to RDML.
+
 ## RDES
 
 RDES import and export are supported:

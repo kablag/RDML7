@@ -769,6 +769,15 @@ detectRDMLFormat <- function(
   )
 
   .rdmlRegisterFormat(
+    name = "quantgene-9600",
+    extensions = "fqd",
+    reader = function(fileName, showProgress = TRUE, ...) {
+      .rdmlImportQuantgene(fileName, showProgress)
+    },
+    builtin = TRUE
+  )
+
+  .rdmlRegisterFormat(
     name = "innova-qstd",
     extensions = "qstd",
     reader = function(

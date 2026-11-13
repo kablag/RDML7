@@ -62,6 +62,7 @@ Collate:
     'import-dtprime.R'
     'import-csv.R'
     'import-fqd.R'
+    'import-quantgene.R'
     'import-qstd.R'
     'import-pcrd.R'
     'import-rdml.R'
