@@ -492,71 +492,66 @@ observeEvent(
 )
 
 
-qPCRSelectedPositions <- reactive({
-  selected <- input$showqPCRPositionsFallback
+hasPlateInput <- requireNamespace("shinyMolBio", quietly = TRUE) &&
+  as.package_version(getNamespaceVersion("shinyMolBio")) >= "0.7.0"
 
-  if (
-    is.null(selected) ||
-    !length(selected)
-  ) {
-    character()
-  } else {
-    as.character(selected)
-  }
-})
-
-meltingSelectedPositions <- reactive({
-  selected <- input$showMeltingPositionsFallback
-
-  if (
-    is.null(selected) ||
-    !length(selected)
-  ) {
-    character()
-  } else {
-    as.character(selected)
-  }
-})
-
-output$qPCRPlateUI <- renderUI({
-  catalog <- qPCRCatalog()
-
-  filtered <- editor_subset_catalog(
-    catalog,
-    experiment = input$showqPCRExperiment,
-    run = input$showqPCRRun
-  )
-
+platePositionInput <- function(inputId, catalog, experiment, run) {
+  filtered <- editor_subset_catalog(catalog, experiment = experiment, run = run)
   if (!nrow(filtered)) {
     return(NULL)
   }
 
-  selectInput(
-    "showqPCRPositionsFallback",
-    "Plate positions",
-    choices = unique(filtered$position),
-    multiple = TRUE
+  positions <- unique(filtered$position)
+  if (hasPlateInput &&
+      length(unique(filtered$expId)) == 1L &&
+      length(unique(filtered$runId)) == 1L) {
+    runData <- editor_get_run(values$rdml, filtered$expId[[1L]], filtered$runId[[1L]])
+    format <- editor_prop(runData, "pcrFormat")
+
+    if (editor_is_s7(format) &&
+        identical(RDML7:::.rdmlEnumChr(format@rowLabel), "ABC") &&
+        identical(RDML7:::.rdmlEnumChr(format@columnLabel), "123") &&
+        format@rows <= length(LETTERS) &&
+        all(grepl("^[A-Z]([0-9]{2}|[1-9][0-9]{2,})$", positions)) &&
+        all(match(substr(positions, 1L, 1L), LETTERS) <= format@rows) &&
+        all(as.numeric(substring(positions, 2L)) %in% seq_len(format@columns))) {
+      return(shinyMolBio::pcrPlateInput(
+        inputId,
+        "Plate positions",
+        plateDescription = data.frame(
+          fdata.name = filtered$curveKey,
+          react.id = filtered$reactId,
+          position = filtered$position,
+          sample = filtered$sample,
+          target = filtered$target,
+          target.dyeId = filtered$targetDyeId
+        ),
+        pcrFormat = format
+      ))
+    }
+  }
+
+  selectInput(inputId, "Plate positions", choices = positions, multiple = TRUE)
+}
+
+qPCRSelectedPositions <- reactive(as.character(input$showqPCRPositions))
+meltingSelectedPositions <- reactive(as.character(input$showMeltingPositions))
+
+output$qPCRPlateUI <- renderUI({
+  platePositionInput(
+    "showqPCRPositions",
+    qPCRCatalog(),
+    input$showqPCRExperiment,
+    input$showqPCRRun
   )
 })
 
 output$meltingPlateUI <- renderUI({
-  catalog <- meltingCatalog()
-
-  filtered <- editor_subset_catalog(
-    catalog,
-    experiment = input$showMeltingExperiment,
-    run = input$showMeltingRun
-  )
-
-  if (!nrow(filtered)) {
-    return(NULL)
-  }
-
-  selectInput(
-    "showMeltingPositionsFallback",
-    "Plate positions",
-    choices = unique(filtered$position),
-    multiple = TRUE
+  platePositionInput(
+    "showMeltingPositions",
+    meltingCatalog(),
+    input$showMeltingExperiment,
+    input$showMeltingRun
   )
 })
 

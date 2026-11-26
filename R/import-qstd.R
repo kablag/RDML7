@@ -328,13 +328,15 @@
       drop = FALSE
     ]
     dyeRows <- recordStrings[grepl(dyePattern, recordStrings[["value"]], ignore.case = TRUE), , drop = FALSE]
-    firstDye <- if (nrow(dyeRows)) min(dyeRows[["offset"]]) else end
-    sampleCandidates <- recordStrings[["value"]][
-      recordStrings[["offset"]] > start &
-        recordStrings[["offset"]] < firstDye &
-        !grepl("^[0-9]{4}-", recordStrings[["value"]])
-    ]
-    sample <- if (length(sampleCandidates)) sampleCandidates[[1L]] else ""
+    # The well identifier is followed by a four-byte field and the sample name.
+    # Other byte offsets in this record can resemble length-prefixed strings.
+    sampleOffset <- start + 8L + 2L * wellRows[["size"]][[i]]
+    sampleSize <- .qstdUInt32(bytes, sampleOffset)
+    sample <- if (
+      !is.na(sampleSize) && sampleOffset + 4L + 2L * sampleSize <= end
+    ) {
+      .qstdQString(bytes, sampleOffset, maxChars = 256L)
+    }
 
     targets <- vector("list", 0L)
     if (nrow(dyeRows)) {
@@ -354,7 +356,7 @@
     records[[i]] <- list(
       position = positions[[i]],
       reactId = as.integer(positionIds[[i]]),
-      sample = sample,
+      sample = if (is.null(sample)) "" else sample,
       targets = if (length(targets)) do.call(rbind, targets) else NULL
     )
     lastMetadataOffset <- max(lastMetadataOffset, start)

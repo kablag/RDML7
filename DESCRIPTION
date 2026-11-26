@@ -84,6 +84,7 @@ Suggests:
     MBmca,
     PCRedux,
     shiny,
+    shinyMolBio (>= 0.7.0),
     shinythemes,
     testthat,
     rmarkdown,

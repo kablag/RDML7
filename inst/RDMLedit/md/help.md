@@ -61,6 +61,11 @@ The melting tab restores the original controls:
 - fluorescence and derivative plots;
 - raw-curve restoration.
 
+In both qPCR and Melting, the editor uses an interactive plate to select wells
+when shinyMolBio (0.7.0 or later) is available and the run uses a compatible
+plate format. Otherwise, use the **Plate positions** list. Clearing the
+selection shows all positions.
+
 ## Analysis packages
 
 The editor uses the same analysis ecosystem as the legacy application, but

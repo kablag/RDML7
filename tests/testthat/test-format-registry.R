@@ -203,6 +203,27 @@ test_that("Innova QSTD imports plate assignments, curves, and run metadata", {
 })
 
 
+test_that("Innova QSTD reads the sample name only from its well record field", {
+  sourceFile <- system.file("extdata", "innova.qstd", package = "RDML7")
+  bytes <- readBin(sourceFile, what = "raw", n = file.size(sourceFile))
+  strings <- .qstdStrings(bytes, to = 60000L)
+  well <- strings[strings$value == "A2", ][1L, ]
+  sampleOffset <- well$offset + 8L + 2L * well$size
+
+  # Leave the sample field empty and put a string-like value after it.
+  bytes[sampleOffset + seq_len(14L)] <- as.raw(
+    c(0, 0, 0, 0, 3, 0, 0, 0, 66, 0, 65, 0, 68, 0)
+  )
+  testFile <- tempfile(fileext = ".qstd")
+  on.exit(unlink(testFile), add = TRUE)
+  writeBin(bytes, testFile)
+
+  table <- asTable(readRDML(testFile, showProgress = FALSE))
+  expect_identical(unique(table$sample[table$position == "A02"]), "Well A2")
+  expect_identical(unique(table$sample[table$position == "A03"]), "\u0413\u0426-365")
+})
+
+
 test_that("Innova QSTD imports an unaligned amplification data block", {
   sourceFile <- system.file("extdata", "innova.qstd", package = "RDML7")
   bytes <- readBin(sourceFile, what = "raw", n = file.size(sourceFile))
